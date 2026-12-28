@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Launcher - a CarPlay-style launcher for Android head units</title>
+<meta name="description" content="Light Launcher is a lightweight, CarPlay-inspired home screen for Android head units with built-in updates. Free and open source.">
+<link rel="icon" href="assets/icon.png">
+<meta property="og:title" content="Light Launcher">
+<meta property="og:description" content="A featherweight, CarPlay-inspired launcher for Android head units.">
+<meta property="og:image" content="assets/banner.png">
+<style>
+:root{
+  --bg:#070b1a;--fg:#f4f6ff;--muted:#aab3d0;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);
+  --accent:#5ee1ff;--accent2:#a78bfa;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--fg);
+  background:radial-gradient(900px 500px at 10% -5%,rgba(59,130,246,.35),transparent 60%),
+             radial-gradient(900px 600px at 100% 100%,rgba(155,92,246,.35),transparent 60%),var(--bg);
+  background-attachment:fixed;line-height:1.6}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+nav .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;color:var(--fg);text-decoration:none}
+nav .brand img{width:36px;height:36px;border-radius:9px}
+nav .links a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:15px}
+nav .links a:hover{color:var(--fg)}
+.hero{padding:40px 0 20px;text-align:center}
+.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em}
+.hero p.lead{font-size:clamp(17px,2.4vw,22px);color:var(--muted);max-width:680px;margin:0 auto 28px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.primary{background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:#fff}
+.btn.ghost{border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.ver{margin-top:14px;color:var(--muted);font-size:14px;min-height:22px}
+.shot{margin:44px auto 10px;max-width:960px;border-radius:22px;border:1px solid var(--line);overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.shot img{display:block;width:100%;height:auto}
+.cap{text-align:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+section{padding:56px 0}
+h2{font-size:clamp(26px,4vw,38px);margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px;max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card h3{margin:0 0 6px;font-size:19px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.dot{width:40px;height:40px;border-radius:12px;margin-bottom:14px;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.shots figure{margin:0}
+.shots img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);display:block}
+.shots figcaption{color:var(--muted);font-size:14px;margin-top:8px;text-align:center}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+td{padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--accent);font-weight:600;white-space:nowrap;width:150px}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 18px 64px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:18px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#38bdf8,#8b5cf6);display:grid;place-items:center;font-weight:700}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin:10px 0 0}
+footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+@media (max-width:600px){nav .links{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="">Light Launcher</a>
+    <div class="links"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#specs">Specs</a><a href="#install">Install</a><a href="#faq">FAQ</a><a id="navRepo" href="#">GitHub</a></div>
+  </nav>
+
+  <header class="hero" id="top">
+    <h1>A featherweight launcher<br>for your head unit</h1>
+    <p class="lead">A CarPlay-inspired home screen: live map, music, turn-by-turn directions, swipe pages and built-in updates. No bloat.</p>
+    <div class="btns">
+      <a class="btn primary" id="dl" href="#install">Download APK</a>
+      <a class="btn ghost" id="repo" href="#">View on GitHub</a>
+    </div>
+    <div class="ver" id="ver"></div>
+    <div class="shot"><img src="assets/dashboard.png" alt="Light Launcher home screen mockup"></div>
+    <div class="cap">UI mockup of the home screen</div>
+  </header>
+
+  <section id="features">
+    <h2>Built like a car display</h2>
+    <p class="sub">Everything is drawn in code, so there are no heavy libraries.</p>
+    <div class="grid">
+      <div class="card"><div class="dot" style="--c1:#1e40af;--c2:#0891b2"></div><h3>Map dashboard</h3><p>Google Maps in its own box, with turns and distance in a navigation box beside it.</p></div>
+      <div class="card"><div class="dot" style="--c1:#be185d;--c2:#6d28d9"></div><h3>Now playing</h3><p>See what Spotify or any music app is playing and control it from the widget.</p></div>
+      <div class="card"><div class="dot" style="--c1:#34d399;--c2:#0ea5e9"></div><h3>Swipe pages</h3><p>Clock, dashboard, widgets, then your apps with 8 large icons per page. Swipe right to left.</p></div>
+      <div class="card"><div class="dot" style="--c1:#6366f1;--c2:#22d3ee"></div><h3>Your look</h3><p>Dock on any side, bigger icons and text, six wallpapers or your own picture.</p></div>
+      <div class="card"><div class="dot" style="--c1:#f59e0b;--c2:#ef4444"></div><h3>Widgets</h3><p>Add Android widgets such as weather or agenda on their own page.</p></div>
+      <div class="card"><div class="dot" style="--c1:#047857;--c2:#0f766e"></div><h3>Built-in updates</h3><p>Checks GitHub Releases and installs the new version over the old one.</p></div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <h2>Screens</h2>
+    <p class="sub">Mockups that show the intended design.</p>
+    <div class="shots">
+      <figure><img src="assets/dashboard.png" alt="Dashboard" loading="lazy"><figcaption>Page 2: map, navigation, music</figcaption></figure>
+      <figure><img src="assets/widgets.png" alt="Widgets" loading="lazy"><figcaption>Page 3: widgets</figcaption></figure>
+      <figure><img src="assets/clock.png" alt="Clock and calendar" loading="lazy"><figcaption>Page 1: clock and calendar</figcaption></figure>
+      <figure><img src="assets/apps.png" alt="Apps" loading="lazy"><figcaption>Your apps: 8 per page</figcaption></figure>
+      <figure><img src="assets/apps-2.png" alt="More apps" loading="lazy"><figcaption>Swipe for the next 8</figcaption></figure>
+      <figure><img src="assets/settings.png" alt="Settings" loading="lazy"><figcaption>Launcher settings</figcaption></figure>
+      <figure><img src="assets/dock-bottom.png" alt="Dock at the bottom" loading="lazy"><figcaption>Dock at the bottom</figcaption></figure>
+      <figure><img src="assets/update.png" alt="Update dialog" loading="lazy"><figcaption>Update available</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="specs">
+    <h2>Specifications</h2>
+    <p class="sub">What is inside.</p>
+    <table>
+      <tr><td>Platform</td><td>Android 5.0 and newer (API 21+)</td></tr>
+      <tr><td>Screen</td><td>Landscape, tuned for 1280 &times; 720 head units</td></tr>
+      <tr><td>Pages</td><td>1 Clock and calendar, 2 Map dashboard, 3 Widgets, then apps (8 per page)</td></tr>
+      <tr><td>Settings</td><td>Dock position, icon, dock and text size, 6 wallpapers or your own picture, clock format</td></tr>
+      <tr><td>Map</td><td>Google Maps website in a WebView (needs internet)</td></tr>
+      <tr><td>Music and directions</td><td>Optional notification access (reads music sessions and the Google Maps navigation notification)</td></tr>
+      <tr><td>Code</td><td>Java, zero third-party libraries</td></tr>
+      <tr><td>Updates</td><td>GitHub Releases: in-app check, download and install</td></tr>
+      <tr><td>Permissions</td><td>Internet, location, install packages, notification access</td></tr>
+    </table>
+  </section>
+
+  <section id="install">
+    <h2>Install in three steps</h2>
+    <p class="sub">First time only. After that, updates happen inside the launcher.</p>
+    <ol class="steps">
+      <li>Download <b>LightLauncher.apk</b> from the latest release and copy it to a USB stick.</li>
+      <li>Plug the stick into the head unit and install the APK from the file manager. Allow <i>Unknown sources</i> if asked.</li>
+      <li>Press <b>Home</b>, choose <b>Light Launcher</b> and tap <b>Always</b>.</li>
+    </ol>
+    <p class="sub" style="margin-top:18px"><b>Roman Urdu:</b> APK download karke USB se install karein, phir Home dabayein aur "Light Launcher" ko <b>Always</b> select karein.</p>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details><summary>Is this Apple CarPlay?</summary><p>No. It is a native Android launcher that copies the look and page layout of a car display. Real CarPlay needs an iPhone and a CarPlay adapter.</p></details>
+    <details><summary>Does the map show my navigation route?</summary><p>The map is the Google Maps website. Turn-by-turn guidance runs in the Google Maps app, and the dashboard then shows its directions banner (needs notification access).</p></details>
+    <details><summary>How do updates work?</summary><p>Tap the green Updates card. The launcher asks GitHub for the newest release, downloads the APK and hands it to Android's installer. Because every release uses the same signing key, it installs over the existing app.</p></details>
+    <details><summary>Does it replace my factory launcher?</summary><p>It becomes your home screen when you choose Always. You can switch back at any time in Android settings.</p></details>
+    <details><summary>What about the radio and car controls?</summary><p>Light Launcher only launches apps. Factory radio and CAN apps show up in the app pages like any other app.</p></details>
+    <details><summary>How do I pin apps to the dock?</summary><p>Long-press an app to pin it. Long-press a dock icon to remove it. Move the dock in Launcher settings (gear icon).</p></details>
+  </section>
+
+  <footer>
+    Light Launcher is an independent open-source project. Not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, Spotify or Nakamichi. CarPlay is a trademark of Apple Inc. Google Maps is a trademark of Google LLC.
+  </footer>
+</div>
+
+<script>
+(function () {
+  // Works on https://<owner>.github.io/<repo>/ : figure out the repo from the address.
+  var host = location.hostname, parts = location.pathname.split('/').filter(Boolean);
+  var owner = host.endsWith('.github.io') ? host.split('.')[0] : '';
+  var repo = parts.length ? parts[0] : '';
+  if (!owner || !repo) return;
+  var base = 'https://github.com/' + owner + '/' + repo;
+  document.getElementById('repo').href = base;
+  document.getElementById('navRepo').href = base;
+  document.getElementById('dl').href = base + '/releases/latest';
+  fetch('https://api.github.com/repos/' + owner + '/' + repo + '/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+      if (apk) {
+        document.getElementById('dl').href = apk.browser_download_url;
+        var mb = (apk.size / 1048576).toFixed(1);
+        document.getElementById('ver').textContent = 'Latest: ' + rel.tag_name + ' \u00b7 ' + mb + ' MB';
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

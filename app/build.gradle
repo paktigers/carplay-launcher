@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Injected by the GitHub Actions workflow (safe defaults for local builds).
+def vc = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+def repoSlug = System.getenv("GITHUB_REPOSITORY") ?: "none"
+def ksFile = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace 'com.example.lightlauncher'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.lightlauncher"
+        minSdk 21
+        targetSdk 30
+        versionCode vc
+        versionName("1.0." + vc)
+        manifestPlaceholders = [updateRepo: repoSlug]
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storeType 'pkcs12'
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias 'lightlauncher'
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
