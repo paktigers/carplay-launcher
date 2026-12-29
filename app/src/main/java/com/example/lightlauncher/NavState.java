@@ -7,6 +7,8 @@ import android.os.Looper;
 /** Latest turn-by-turn info read from the Google Maps navigation notification. */
 final class NavState {
     static volatile boolean active = false;
+    /** True while the launcher's own navigation is running (notification data is ignored then). */
+    static volatile boolean internalActive = false;
     static volatile String title = "";
     static volatile String text = "";
     static volatile String sub = "";

@@ -28,7 +28,8 @@ Swipe from right to left to move through the pages:
 3. **Widgets:** Android widgets (weather, agenda, ...) in frosted boxes. Tap **Add widget**.
 4. **Apps:** 8 big icons per page (2 rows of 4, centred); the rest follow on the next pages.
 
-<p align="center"><img src="docs/assets/map-panel.png" alt="Map settings panel" width="100%"></p>
+<p align="center"><img src="docs/assets/navigation.png" alt="Live navigation on the dashboard" width="100%"></p>
+<p align="center"><img src="docs/assets/map-panel.png" alt="Map panel" width="100%"></p>
 <p align="center">
   <img src="docs/assets/clock.png" alt="Clock and calendar" width="49%">
   <img src="docs/assets/widgets.png" alt="Widgets" width="49%">
@@ -44,7 +45,8 @@ Swipe from right to left to move through the pages:
 
 - **Left rail** (or right, top, bottom) with clock, pinned apps, an apps button and settings. Long-press an app to pin it; long-press a dock icon and **drag** it to reorder, or drop it on *Drop here to remove*.
 - **Live map:** the Google Maps website runs inside a box on the dashboard. Type a destination in it and watch your position.
-- **Navigation box:** when you navigate with the Google Maps app, the next turn, distance in metres, street and ETA appear in the top-right box, next to the Assistant button.
+- **Live navigation on the dashboard:** type a destination in the map panel and tap **Start**. The launcher finds the place, builds the route, draws it on the map, follows your GPS and shows the next turn, distance in metres, remaining distance and ETA in the navigation box. It speaks the turns, reroutes if you leave the route, and has an **End** button. No other app needs to open.
+- **Navigation box (Google Maps app):** if you navigate with the Google Maps app instead, the next turn, distance in metres, street and ETA appear in the top-right box, next to the Assistant button.
 - **Now playing:** shows what Spotify or any other music app is playing, with previous, play/pause and next buttons.
 - **Map settings panel:** tap the layers button on the map to type a destination (**Route** shows it on the map, **Start** begins turn-by-turn in the Google Maps app), switch between Map, Satellite and Terrain, and turn Traffic on or off.
 - **Speed bubble:** current speed in km/h from the head unit's GPS.
@@ -77,7 +79,7 @@ The dock can sit anywhere. Example with the dock at the bottom:
 | Platform | Android 5.0+ (API 21+) |
 | Screen | Landscape, tuned for 1280 x 720 |
 | Language | Java, no third-party libraries |
-| Map | Google Maps website in a WebView (needs internet and a working WebView) |
+| Map | Google Maps website, or OpenStreetMap (Leaflet) for the built-in navigation, in a WebView (needs internet and a working WebView) |
 | Music and directions | Optional *Notification access* (reads the Google Maps navigation notification and active media sessions; nothing leaves the device) |
 | Location | Used for the speed bubble and for centring the map |
 | Permissions | Internet, location, install packages, notification access (optional) |
@@ -109,7 +111,9 @@ Long-press the widget to turn the automatic check (every 6 hours) on or off.
 ## What it can and cannot do
 
 - This is a **native Android launcher** that copies the look and the page layout of a car display. It is not Apple CarPlay. Real CarPlay needs an iPhone and a CarPlay adapter.
-- The map is the Google Maps **website** inside a WebView, not the Google Maps app. It cannot show the app's live navigation route. Real turn-by-turn guidance runs in the Google Maps app; the dashboard then shows its directions banner.
+- **Built-in navigation uses OpenStreetMap services**, not Google: Nominatim for searching places, the public OSRM server for routes, and OpenStreetMap tiles for the map. They are free, need internet and are meant for light personal use. There is **no live traffic**, and address search and road data are usually less detailed than Google's.
+- Google does not allow its turn-by-turn navigation to be embedded in another app. The **Google Maps** map source shows the Google Maps website (satellite, traffic), without live guidance. To use Google's own guidance, tap **Maps app**; its turns then appear in the navigation box (needs notification access).
+- Guidance runs while the launcher is the active app. On some Android versions GPS updates slow down when another app is on screen.
 - Apps open full screen like any Android app. The dock is only visible on the launcher screens.
 
 ## For the maintainer: automatic builds and releases
@@ -152,6 +156,8 @@ gradle assembleDebug
 **Does it replace the factory launcher?** It becomes the default home screen when you pick *Always*. You can switch back any time in Android settings.
 
 **Radio and car controls?** Light Launcher only launches apps. Factory radio and CAN apps appear in the app pages like any other app.
+
+**Voice guidance is silent.** The head unit needs a text-to-speech engine. Check *Launcher settings > Navigation > Voice guidance*.
 
 **The map is blank.** The map needs internet and a recent Android System WebView. Turn it off in *Launcher settings > Dashboard* to get a simple Maps shortcut card instead.
 

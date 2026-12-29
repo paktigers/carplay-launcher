@@ -33,6 +33,10 @@ final class UiKit {
     static final int DOTS = 13;
     static final int PLUS = 14;
     static final int LAYERS = 15;
+    static final int ARROW = 16;
+    static final int TURNL = 17;
+    static final int UTURN = 18;
+    static final int RBOUT = 19;
 
     static final String[] THEME_NAMES = {"Aurora", "Midnight", "Ocean", "Sunset", "Waves", "Dusk"};
 
@@ -98,6 +102,39 @@ final class UiKit {
                     (a << 24) | (accent & 0x00FFFFFF), ((a / 2) << 24) | 0x00FFFFFF, Shader.TileMode.CLAMP));
             c.drawPath(path, p);
         }
+        return b;
+    }
+
+    /** Manoeuvre arrow for the navigation box, from an OSRM manoeuvre type and modifier. */
+    static Bitmap maneuverBitmap(String type, String mod, int size, int color) {
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        float cx = size / 2f;
+        float s = size * 0.86f;
+        String t = type == null ? "" : type;
+        String m = mod == null ? "" : mod;
+        c.save();
+        if (t.equals("arrive")) {
+            drawGlyph(c, PIN, cx, cx, s, color, 0xFF2563EB);
+        } else if (t.contains("roundabout") || t.contains("rotary")) {
+            drawGlyph(c, RBOUT, cx, cx, s, color, 0x00000000);
+        } else if (m.equals("uturn")) {
+            drawGlyph(c, UTURN, cx, cx, s, color, 0x00000000);
+        } else if (m.equals("left") || m.equals("sharp left")) {
+            drawGlyph(c, TURNL, cx, cx, s, color, 0x00000000);
+        } else if (m.equals("right") || m.equals("sharp right")) {
+            c.scale(-1f, 1f, cx, cx);
+            drawGlyph(c, TURNL, cx, cx, s, color, 0x00000000);
+        } else if (m.equals("slight left")) {
+            c.rotate(-40f, cx, cx);
+            drawGlyph(c, ARROW, cx, cx, s, color, 0x00000000);
+        } else if (m.equals("slight right")) {
+            c.rotate(40f, cx, cx);
+            drawGlyph(c, ARROW, cx, cx, s, color, 0x00000000);
+        } else {
+            drawGlyph(c, ARROW, cx, cx, s, color, 0x00000000);
+        }
+        c.restore();
         return b;
     }
 
@@ -340,6 +377,75 @@ final class UiKit {
                 t.quadTo(cx - s * 0.05f, cy - s * 0.05f, cx, cy - s * 0.46f);
                 t.close();
                 c.drawPath(t, P);
+                break;
+            }
+            case ARROW: {
+                P.setStyle(Paint.Style.STROKE);
+                P.setStrokeWidth(s * 0.14f);
+                P.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(cx, cy + s * 0.42f, cx, cy - s * 0.08f, P);
+                P.setStyle(Paint.Style.FILL);
+                Path h = new Path();
+                h.moveTo(cx, cy - s * 0.46f);
+                h.lineTo(cx + s * 0.30f, cy - s * 0.06f);
+                h.lineTo(cx - s * 0.30f, cy - s * 0.06f);
+                h.close();
+                c.drawPath(h, P);
+                break;
+            }
+            case TURNL: {
+                P.setStyle(Paint.Style.STROKE);
+                P.setStrokeWidth(s * 0.14f);
+                P.setStrokeCap(Paint.Cap.ROUND);
+                P.setStrokeJoin(Paint.Join.ROUND);
+                Path l = new Path();
+                l.moveTo(cx + s * 0.14f, cy + s * 0.44f);
+                l.lineTo(cx + s * 0.14f, cy - s * 0.04f);
+                l.lineTo(cx - s * 0.12f, cy - s * 0.04f);
+                c.drawPath(l, P);
+                P.setStyle(Paint.Style.FILL);
+                Path h = new Path();
+                h.moveTo(cx - s * 0.44f, cy - s * 0.04f);
+                h.lineTo(cx - s * 0.10f, cy - s * 0.30f);
+                h.lineTo(cx - s * 0.10f, cy + s * 0.22f);
+                h.close();
+                c.drawPath(h, P);
+                break;
+            }
+            case UTURN: {
+                P.setStyle(Paint.Style.STROKE);
+                P.setStrokeWidth(s * 0.14f);
+                P.setStrokeCap(Paint.Cap.ROUND);
+                P.setStrokeJoin(Paint.Join.ROUND);
+                Path u = new Path();
+                u.moveTo(cx + s * 0.18f, cy + s * 0.44f);
+                u.lineTo(cx + s * 0.18f, cy - s * 0.10f);
+                u.arcTo(new RectF(cx - s * 0.18f, cy - s * 0.28f, cx + s * 0.18f, cy + s * 0.08f), 0f, -180f);
+                u.lineTo(cx - s * 0.18f, cy + s * 0.12f);
+                c.drawPath(u, P);
+                P.setStyle(Paint.Style.FILL);
+                Path h = new Path();
+                h.moveTo(cx - s * 0.18f, cy + s * 0.42f);
+                h.lineTo(cx - s * 0.38f, cy + s * 0.10f);
+                h.lineTo(cx + s * 0.02f, cy + s * 0.10f);
+                h.close();
+                c.drawPath(h, P);
+                break;
+            }
+            case RBOUT: {
+                P.setStyle(Paint.Style.STROKE);
+                P.setStrokeWidth(s * 0.11f);
+                P.setStrokeCap(Paint.Cap.ROUND);
+                c.drawCircle(cx, cy + s * 0.12f, s * 0.22f, P);
+                c.drawLine(cx, cy + s * 0.46f, cx, cy + s * 0.34f, P);
+                c.drawLine(cx, cy - s * 0.10f, cx, cy - s * 0.26f, P);
+                P.setStyle(Paint.Style.FILL);
+                Path h = new Path();
+                h.moveTo(cx, cy - s * 0.46f);
+                h.lineTo(cx + s * 0.20f, cy - s * 0.22f);
+                h.lineTo(cx - s * 0.20f, cy - s * 0.22f);
+                h.close();
+                c.drawPath(h, P);
                 break;
             }
             case LAYERS: {

@@ -42,7 +42,8 @@ public class LauncherNotificationListener extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
-        if (sbn != null && MAPS.equals(sbn.getPackageName()) && looksLikeNav(sbn.getNotification())) {
+        if (!NavState.internalActive && sbn != null && MAPS.equals(sbn.getPackageName())
+                && looksLikeNav(sbn.getNotification())) {
             NavState.clear();
         }
     }
@@ -57,7 +58,7 @@ public class LauncherNotificationListener extends NotificationListenerService {
 
     private void handle(StatusBarNotification sbn) {
         try {
-            if (sbn == null || !MAPS.equals(sbn.getPackageName())) {
+            if (NavState.internalActive || sbn == null || !MAPS.equals(sbn.getPackageName())) {
                 return;
             }
             Notification n = sbn.getNotification();
