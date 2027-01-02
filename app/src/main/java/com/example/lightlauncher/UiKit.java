@@ -37,6 +37,7 @@ final class UiKit {
     static final int TURNL = 17;
     static final int UTURN = 18;
     static final int RBOUT = 19;
+    static final int MINUS = 20;
 
     static final String[] THEME_NAMES = {"Aurora", "Midnight", "Ocean", "Sunset", "Waves", "Dusk"};
 
@@ -465,6 +466,11 @@ final class UiKit {
                 low.lineTo(cx, cy + s * 0.36f);
                 low.lineTo(cx + s * 0.44f, cy + s * 0.12f);
                 c.drawPath(low, P);
+                break;
+            }
+            case MINUS: {
+                c.drawRoundRect(new RectF(cx - s * 0.40f, cy - s * 0.07f, cx + s * 0.40f, cy + s * 0.07f),
+                        s * 0.04f, s * 0.04f, P);
                 break;
             }
             case PLUS: {

@@ -89,7 +89,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;b
     <h2>Built like a car display</h2>
     <p class="sub">Everything is drawn in code, so there are no heavy libraries.</p>
     <div class="grid">
-      <div class="card"><div class="dot" style="--c1:#1e40af;--c2:#0891b2"></div><h3>Live navigation</h3><p>Type a destination and follow turns, distance and ETA right on the dashboard, with voice guidance.</p></div>
+      <div class="card"><div class="dot" style="--c1:#1e40af;--c2:#0891b2"></div><h3>Live navigation</h3><p>A native live map with your position. Type a destination and follow turns, distance and ETA on the dashboard, with voice guidance.</p></div>
       <div class="card"><div class="dot" style="--c1:#be185d;--c2:#6d28d9"></div><h3>Now playing</h3><p>See what Spotify or any music app is playing and control it from the widget.</p></div>
       <div class="card"><div class="dot" style="--c1:#34d399;--c2:#0ea5e9"></div><h3>Swipe pages</h3><p>Clock, dashboard, widgets, then your apps with 8 large icons per page. Swipe right to left.</p></div>
       <div class="card"><div class="dot" style="--c1:#6366f1;--c2:#22d3ee"></div><h3>Your look</h3><p>Dock on any side, bigger icons and text, six wallpapers or your own picture.</p></div>
@@ -103,7 +103,8 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;b
     <p class="sub">Mockups that show the intended design.</p>
     <div class="shots">
       <figure><img src="assets/dashboard.png" alt="Dashboard" loading="lazy"><figcaption>Page 2: map, navigation, music</figcaption></figure>
-      <figure><img src="assets/navigation.png" alt="Live navigation" loading="lazy"><figcaption>Live navigation on the dashboard</figcaption></figure>
+      <figure><img src="assets/navigation.png" alt="Live navigation" loading="lazy"><figcaption>Built-in live navigation</figcaption></figure>
+      <figure><img src="assets/gmaps-nav.png" alt="Google Maps navigating" loading="lazy"><figcaption>Google Maps app navigating: turns and route preview</figcaption></figure>
       <figure><img src="assets/widgets.png" alt="Widgets" loading="lazy"><figcaption>Page 3: widgets</figcaption></figure>
       <figure><img src="assets/clock.png" alt="Clock and calendar" loading="lazy"><figcaption>Page 1: clock and calendar</figcaption></figure>
       <figure><img src="assets/apps.png" alt="Apps" loading="lazy"><figcaption>Your apps: 8 per page</figcaption></figure>
@@ -123,7 +124,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;b
       <tr><td>Pages</td><td>1 Clock and calendar, 2 Map dashboard, 3 Widgets, then apps (8 per page)</td></tr>
       <tr><td>Settings</td><td>Dock position, icon, dock and text size, 6 wallpapers or your own picture, clock format</td></tr>
       <tr><td>Navigation</td><td>Built-in turn-by-turn with OpenStreetMap, OSRM and Nominatim (free, no live traffic), voice guidance</td></tr>
-      <tr><td>Map</td><td>Google Maps website or OpenStreetMap in a WebView (needs internet)</td></tr>
+      <tr><td>Map</td><td>Native map view, OpenStreetMap tiles (no WebView)</td></tr>
       <tr><td>Music and directions</td><td>Optional notification access (reads music sessions and the Google Maps navigation notification)</td></tr>
       <tr><td>Code</td><td>Java, zero third-party libraries</td></tr>
       <tr><td>Updates</td><td>GitHub Releases: in-app check, download and install</td></tr>
@@ -145,7 +146,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;b
   <section id="faq">
     <h2>FAQ</h2>
     <details><summary>Is this Apple CarPlay?</summary><p>No. It is a native Android launcher that copies the look and page layout of a car display. Real CarPlay needs an iPhone and a CarPlay adapter.</p></details>
-    <details><summary>Is the navigation Google Maps?</summary><p>The built-in live navigation uses free OpenStreetMap services (no live traffic). Google does not allow its turn-by-turn to be embedded, so the Google Maps source shows the Google Maps website. If you prefer Google's own guidance, start it in the Google Maps app and its turns appear in the dashboard (needs notification access).</p></details>
+    <details><summary>Is the map Google Maps?</summary><p>No. The dashboard map is the launcher's own map (OpenStreetMap tiles), not a web page, and it always shows your live position. Android does not let one app show another app's map, so Google's map and route cannot appear there. While the Google Maps app navigates, its next turn, distance and ETA show in the navigation box, and if you start the trip from the launcher's map panel an approximate route preview is drawn. The built-in Start button uses free OpenStreetMap services (no live traffic).</p></details>
     <details><summary>How do updates work?</summary><p>Tap the green Updates card. The launcher asks GitHub for the newest release, downloads the APK and hands it to Android's installer. Because every release uses the same signing key, it installs over the existing app.</p></details>
     <details><summary>Does it replace my factory launcher?</summary><p>It becomes your home screen when you choose Always. You can switch back at any time in Android settings.</p></details>
     <details><summary>What about the radio and car controls?</summary><p>Light Launcher only launches apps. Factory radio and CAN apps show up in the app pages like any other app.</p></details>

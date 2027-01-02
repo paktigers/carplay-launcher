@@ -59,11 +59,6 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.webkit.GeolocationPermissions;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -114,8 +109,6 @@ public class MainActivity extends Activity {
     private static final String ACTION_INSTALL = "com.example.lightlauncher.INSTALL_RESULT";
     private static final int MAX_DOCK = 5;
     private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
-    private static final String MAP_UA =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -165,10 +158,13 @@ public class MainActivity extends Activity {
     private int currentPage = 0;
 
     // ---- map
-    private WebView mapView;
+    private LiveMapView liveMap;
+    private TextView gmChip;
+    private boolean gmWasActive = false;
+    private Navigator.Route previewRoute;
+    private boolean mapDark = true;
     private boolean mapActive = false;
     private FrameLayout mapCard;
-    private TextView mapMsg;
     private LinearLayout navBanner;
     private ImageView navIcon;
     private TextView navTitle;
@@ -195,10 +191,6 @@ public class MainActivity extends Activity {
     private TextView navEnd;
 
     // ---- built-in live navigation (OpenStreetMap)
-    private static final int MODE_GOOGLE = 0;
-    private static final int MODE_NAV = 1;
-    private int mapMode = MODE_GOOGLE;
-    private int mapSource = 0;
     private boolean voiceOn = true;
     private Navigator nav;
     private long lastRerouteMs = 0;
@@ -208,8 +200,6 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private String pendingSpeech;
     private TextView removeZone;
-    private int mapType = 0;
-    private boolean mapTraffic = false;
     private View mapPanel;
     private EditText destField;
 
@@ -355,9 +345,6 @@ public class MainActivity extends Activity {
         maybeAutoCheck();
         initMedia();
         refreshNav();
-        if (mapView != null) {
-            mapView.onResume();
-        }
         requestLocationIfNeeded();
         startLocation();
         if (calDay != -1 && calDay != Calendar.getInstance().get(Calendar.DAY_OF_MONTH)) {
@@ -370,9 +357,6 @@ public class MainActivity extends Activity {
         super.onPause();
         if (nav == null) {
             stopLocation();
-        }
-        if (mapView != null) {
-            mapView.onPause();
         }
     }
 
@@ -415,14 +399,7 @@ public class MainActivity extends Activity {
             // ignore
         }
         detachMap();
-        if (mapView != null) {
-            try {
-                mapView.destroy();
-            } catch (Throwable ignored) {
-                // ignore
-            }
-            mapView = null;
-        }
+        liveMap = null;
         dismissProgress();
     }
 
@@ -438,7 +415,6 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        loadMap(true);
         startLocation();
     }
 
@@ -503,9 +479,7 @@ public class MainActivity extends Activity {
         clock24 = prefs.getBoolean("clock24", false);
         showMap = prefs.getBoolean("showMap", true);
         showWidgets = prefs.getBoolean("showWidgets", true);
-        mapType = prefs.getInt("mapType", 0);
-        mapTraffic = prefs.getBoolean("mapTraffic", false);
-        mapSource = prefs.getInt("mapSource", 0);
+        mapDark = prefs.getBoolean("mapDark", true);
         voiceOn = prefs.getBoolean("voice", true);
     }
 
@@ -634,8 +608,8 @@ public class MainActivity extends Activity {
     }
 
     private void detachMap() {
-        if (mapView != null && mapView.getParent() instanceof ViewGroup) {
-            ((ViewGroup) mapView.getParent()).removeView(mapView);
+        if (liveMap != null && liveMap.getParent() instanceof ViewGroup) {
+            ((ViewGroup) liveMap.getParent()).removeView(liveMap);
         }
     }
 
@@ -737,6 +711,35 @@ public class MainActivity extends Activity {
         slp.setMargins(dp(14), dp(14), 0, 0);
         mapBox.addView(speed, slp);
 
+        gmChip = text("Google Maps is navigating", 12, 0xFF111827, true);
+        gmChip.setGravity(Gravity.CENTER);
+        gmChip.setPadding(dp(14), dp(6), dp(14), dp(6));
+        gmChip.setBackground(UiKit.frost(dp(16), d));
+        gmChip.setVisibility(View.GONE);
+        FrameLayout.LayoutParams chl = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        chl.topMargin = dp(18);
+        mapBox.addView(gmChip, chl);
+
+        if (mapActive) {
+            LinearLayout zoomBox = new LinearLayout(this);
+            zoomBox.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams zl = new LinearLayout.LayoutParams(dp(44), dp(44));
+            zl.bottomMargin = dp(8);
+            zoomBox.addView(mapButton(UiKit.PLUS, () -> {
+                if (liveMap != null) {
+                    liveMap.zoomBy(1f);
+                }
+            }), zl);
+            zoomBox.addView(mapButton(UiKit.MINUS, () -> {
+                if (liveMap != null) {
+                    liveMap.zoomBy(-1f);
+                }
+            }), new LinearLayout.LayoutParams(dp(44), dp(44)));
+            FrameLayout.LayoutParams zbl = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.END);
+            zbl.setMargins(0, dp(14), dp(14), 0);
+            mapBox.addView(zoomBox, zbl);
+        }
+
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.VERTICAL);
         btns.addView(mapButton(UiKit.LAYERS, () -> toggleMapPanel()), mapBtnLp(true));
@@ -792,7 +795,8 @@ public class MainActivity extends Activity {
 
     private View buildMapCard() {
         FrameLayout card = new FrameLayout(this);
-        if (showMap && ensureMapView()) {
+        if (showMap) {
+            ensureLiveMap();
             mapActive = true;
             mapCard = card;
             card.setBackground(UiKit.glass(dp(24), d));
@@ -804,18 +808,10 @@ public class MainActivity extends Activity {
                 }
             });
             card.setClipToOutline(true);
-            card.addView(mapView, new FrameLayout.LayoutParams(MATCH, MATCH));
-
-            mapMsg = text("", 14, Color.WHITE, true);
-            mapMsg.setGravity(Gravity.CENTER);
-            mapMsg.setVisibility(View.GONE);
-            mapMsg.setBackground(UiKit.dark(dp(14), d));
-            mapMsg.setPadding(dp(14), dp(8), dp(14), dp(8));
-            card.addView(mapMsg, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
+            card.addView(liveMap, new FrameLayout.LayoutParams(MATCH, MATCH));
             return card;
         }
-        // Fallback: a plain "Maps" shortcut card (map turned off, or WebView missing on this device)
-        mapMsg = null;
+        // Map turned off: a plain "Maps" shortcut card
         UiKit.FeatureCard fc = new UiKit.FeatureCard(this, UiKit.PIN, 0xFF1E40AF, d);
         fc.setBackground(UiKit.gradient(0xFF1E40AF, 0xFF0891B2, dp(24), d));
         fc.setClickable(true);
@@ -832,140 +828,62 @@ public class MainActivity extends Activity {
         return fc;
     }
 
-    private boolean ensureMapView() {
-        if (mapView != null) {
-            return true;
+    /** The map is created once and re-used when the screen is rebuilt. */
+    private void ensureLiveMap() {
+        if (liveMap == null) {
+            liveMap = new LiveMapView(this, d);
+            Location l = lastFix != null ? lastFix : lastLocation();
+            if (l != null) {
+                liveMap.setMyLocation(l.getLatitude(), l.getLongitude(), -1f);
+            }
+            liveMap.recenter();
         }
-        try {
-            WebView w = new WebView(this);
-            WebSettings s = w.getSettings();
-            s.setJavaScriptEnabled(true);
-            s.setDomStorageEnabled(true);
-            s.setGeolocationEnabled(true);
-            s.setUserAgentString(MAP_UA);
-            w.setBackgroundColor(0xFF111827);
-            w.setWebViewClient(new WebViewClient() {
-                @Override
-                public void onPageFinished(WebView view, String url) {
-                    if (mapMsg != null) {
-                        mapMsg.setVisibility(View.GONE);
-                    }
-                    if (mapMode == MODE_NAV) {
-                        pushRoute();
-                    }
-                }
-
-                @Override
-                public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                    if (mapMsg != null) {
-                        mapMsg.setText("The map needs an internet connection");
-                        mapMsg.setVisibility(View.VISIBLE);
-                    }
-                }
-            });
-            w.setWebChromeClient(new WebChromeClient() {
-                @Override
-                public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-                    cb.invoke(origin, true, false);
-                }
-            });
-            mapView = w;
-            loadMap(false);
-            return true;
-        } catch (Throwable t) {
-            mapView = null;
-            return false;
-        }
-    }
-
-    private void loadMap(boolean force) {
-        if (mapView == null) {
-            return;
-        }
-        int want = (nav != null || mapSource == 1) ? MODE_NAV : MODE_GOOGLE;
-        if (!force && mapView.getUrl() != null && want == mapMode) {
-            return;
-        }
-        mapMode = want;
-        Location loc = lastFix != null ? lastFix : lastLocation();
-        if (want == MODE_NAV) {
-            double la = loc != null ? loc.getLatitude() : 30.0;
-            double lo = loc != null ? loc.getLongitude() : 70.0;
-            mapView.loadDataWithBaseURL("https://launcher.local/", navMapHtml(la, lo, loc != null),
-                    "text/html", "utf-8", null);
-            return;
-        }
-        String[] basemaps = {"roadmap", "satellite", "terrain"};
-        StringBuilder u = new StringBuilder("https://www.google.com/maps/@?api=1&map_action=map");
-        if (loc != null) {
-            u.append(String.format(Locale.US, "&center=%.6f,%.6f&zoom=16", loc.getLatitude(), loc.getLongitude()));
-        }
-        u.append("&basemap=").append(basemaps[Math.max(0, Math.min(2, mapType))]);
-        u.append("&layer=").append(mapTraffic ? "traffic" : "none");
-        mapView.loadUrl(u.toString());
+        liveMap.setDark(mapDark);
     }
 
     private void recenterMap() {
-        if (mapMode == MODE_NAV && mapView != null) {
-            Location l = lastFix != null ? lastFix : lastLocation();
-            if (l != null) {
-                mapView.evaluateJavascript(String.format(Locale.US, "recenter(%.6f,%.6f)",
-                        l.getLatitude(), l.getLongitude()), null);
-                return;
-            }
+        if (liveMap != null) {
+            liveMap.recenter();
         }
-        loadMap(true);
     }
 
-    /** A small Leaflet page: dark OpenStreetMap tiles, your position and the route line. */
-    private String navMapHtml(double la, double lo, boolean fix) {
-        String pos = String.format(Locale.US, "%.6f,%.6f", la, lo);
-        return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                + "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>"
-                + "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>"
-                + "<style>html,body,#map{height:100%;margin:0;background:#111827}"
-                + ".dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}"
-                + ".me{width:20px;height:20px;border-radius:50%;background:#3b82f6;border:3px solid #fff;"
-                + "box-shadow:0 0 0 7px rgba(59,130,246,.30)}"
-                + ".leaflet-control-attribution{font-size:9px}</style></head>"
-                + "<body class='dark'><div id='map'></div>"
-                + "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>"
-                + "var map=L.map('map',{zoomControl:false}).setView([" + pos + "]," + (fix ? 16 : 5) + ");"
-                + "L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',"
-                + "{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);"
-                + "var me=L.marker([" + pos + "],{icon:L.divIcon({className:'',"
-                + "html:'<div class=\"me\"></div>',iconSize:[20,20]})}).addTo(map);"
-                + "var line=null,dest=null,follow=true;"
-                + "map.on('dragstart',function(){follow=false;});"
-                + "function setPos(a,b){me.setLatLng([a,b]);if(follow){map.setView([a,b],map.getZoom(),{animate:false});}}"
-                + "function setRoute(pts,a,b){if(line){map.removeLayer(line);}if(dest){map.removeLayer(dest);}"
-                + "line=L.polyline(pts,{color:'#4da3ff',weight:8,opacity:.95}).addTo(map);"
-                + "dest=L.circleMarker([a,b],{radius:9,color:'#fff',weight:3,fillColor:'#ef4444',fillOpacity:1}).addTo(map);"
-                + "follow=false;map.fitBounds(line.getBounds(),{padding:[50,50]});"
-                + "setTimeout(function(){follow=true;},3000);}"
-                + "function clearRoute(){if(line){map.removeLayer(line);line=null;}"
-                + "if(dest){map.removeLayer(dest);dest=null;}}"
-                + "function recenter(a,b){follow=true;map.setView([a,b],17);}"
-                + "</script></body></html>";
-    }
-
+    /** Shows the active route (built-in navigation first, otherwise a preview of the Google Maps trip). */
     private void pushRoute() {
-        if (nav == null || mapView == null || mapMode != MODE_NAV) {
+        if (liveMap == null) {
             return;
         }
-        Navigator.Route r = nav.route();
-        int n = r.lat.length;
-        int stride = Math.max(1, n / 800);
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < n; i += stride) {
-            if (sb.length() > 1) {
-                sb.append(',');
-            }
-            sb.append(String.format(Locale.US, "[%.5f,%.5f]", r.lat[i], r.lon[i]));
+        Navigator.Route r = nav != null ? nav.route() : previewRoute;
+        if (r == null) {
+            liveMap.clearRoute();
+        } else {
+            liveMap.setRoute(r.lat, r.lon, r.destLat, r.destLon);
         }
-        sb.append(String.format(Locale.US, ",[%.5f,%.5f]]", r.lat[n - 1], r.lon[n - 1]));
-        mapView.evaluateJavascript("setRoute(" + sb + ","
-                + String.format(Locale.US, "%.6f,%.6f", r.destLat, r.destLon) + ")", null);
+    }
+
+    /** After a trip is started in the Google Maps app, draw an approximate route to the same place. */
+    private void previewRouteFor(final String q) {
+        final Location cur = lastFix != null ? lastFix : lastLocation();
+        if (cur == null) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                List<Geo.Place> res = Geo.geocode(q, cur.getLatitude(), cur.getLongitude());
+                if (res.isEmpty()) {
+                    return;
+                }
+                final Navigator.Route r = Geo.route(cur.getLatitude(), cur.getLongitude(),
+                        res.get(0).lat, res.get(0).lon);
+                ui.post(() -> {
+                    if (nav == null) {
+                        previewRoute = r;
+                        pushRoute();
+                    }
+                });
+            } catch (Throwable ignored) {
+                // no preview, the Google Maps app still guides
+            }
+        }).start();
     }
 
     private Location lastLocation() {
@@ -1000,9 +918,9 @@ public class MainActivity extends Activity {
     private void onLocation(Location l) {
         lastFix = l;
         updateSpeed(l);
-        if (mapMode == MODE_NAV && mapView != null) {
-            mapView.evaluateJavascript(String.format(Locale.US, "setPos(%.6f,%.6f)",
-                    l.getLatitude(), l.getLongitude()), null);
+        if (liveMap != null) {
+            float brg = (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 2f) ? l.getBearing() : -1f;
+            liveMap.setMyLocation(l.getLatitude(), l.getLongitude(), brg);
         }
         if (nav != null) {
             guide(l);
@@ -1291,37 +1209,23 @@ public class MainActivity extends Activity {
         gl.leftMargin = dp(8);
         row.addView(go, gl);
         p.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
-        TextView hint = text("Start: live turn-by-turn on this screen.  Maps app: opens Google Maps.", 11, 0xFF6B7280, false);
+        TextView hint = text("Start: turn-by-turn on this screen.  Maps app: Google Maps guides, its turns show here.", 11, 0xFF6B7280, false);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(WRAP, WRAP);
         hl.topMargin = dp(6);
         p.addView(hint, hl);
 
         if (mapActive) {
-            TextView mt = text("Map type", 12, 0xFF6B7280, true);
+            TextView mt = text("Map style", 12, 0xFF6B7280, true);
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(WRAP, WRAP);
             ml.topMargin = dp(10);
             p.addView(mt, ml);
-            p.addView(lightSegmented(new String[]{"Map", "Satellite", "Terrain"}, mapType, v -> {
-                mapType = v;
-                putInt("mapType", v);
-                loadMap(true);
+            p.addView(lightSegmented(new String[]{"Dark", "Light"}, mapDark ? 0 : 1, v -> {
+                mapDark = v == 0;
+                putBool("mapDark", mapDark);
+                if (liveMap != null) {
+                    liveMap.setDark(mapDark);
+                }
             }), new LinearLayout.LayoutParams(MATCH, WRAP));
-
-            LinearLayout tr = new LinearLayout(this);
-            tr.setOrientation(LinearLayout.HORIZONTAL);
-            tr.setGravity(Gravity.CENTER_VERTICAL);
-            tr.addView(text("Traffic", 15, 0xFF111827, true), new LinearLayout.LayoutParams(0, WRAP, 1f));
-            Switch sw = new Switch(this);
-            sw.setChecked(mapTraffic);
-            sw.setOnCheckedChangeListener((btn, checked) -> {
-                mapTraffic = checked;
-                putBool("mapTraffic", checked);
-                loadMap(true);
-            });
-            tr.addView(sw, new LinearLayout.LayoutParams(WRAP, WRAP));
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(MATCH, WRAP);
-            tl.topMargin = dp(10);
-            p.addView(tr, tl);
         }
         return p;
     }
@@ -1385,7 +1289,8 @@ public class MainActivity extends Activity {
                     if (mapPanel != null) {
                         mapPanel.setVisibility(View.GONE);
                     }
-                    loadMap(true);
+                    previewRoute = null;
+                    pushRoute();
                     speak("Starting navigation");
                     guide(cur);
                 });
@@ -1407,13 +1312,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
             // ignore
         }
-        if (mapView != null && mapMode == MODE_NAV) {
-            if (mapSource == 1) {
-                mapView.evaluateJavascript("clearRoute()", null);
-            } else {
-                loadMap(true);
-            }
-        }
+        pushRoute();
     }
 
     private void initTts() {
@@ -1460,6 +1359,7 @@ public class MainActivity extends Activity {
             return;
         }
         hideKeyboard();
+        previewRouteFor(q);
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(q) + "&mode=d"));
             i.setPackage("com.google.android.apps.maps");
@@ -2383,18 +2283,18 @@ public class MainActivity extends Activity {
 
         // ---- Dashboard
         c.addView(heading("Dashboard"));
-        c.addView(settingCard("Show Google Maps on the dashboard",
-                "Runs the Google Maps website inside the launcher. Turn off to save memory or if the map does not load.",
+        c.addView(settingCard("Show the live map on the dashboard",
+                "A live map with your position and route (OpenStreetMap). Turn off to show a Maps shortcut instead.",
                 toggle(showMap, v -> {
                     putBool("showMap", v);
                     rebuildKeepSettings();
                 })), rowLp());
-        TextView reload = pill("Reload map");
+        TextView reload = pill("Recentre map");
         reload.setOnClickListener(vw -> {
-            loadMap(true);
-            toast("Reloading map");
+            recenterMap();
+            toast("Map recentred");
         });
-        c.addView(settingCard("Map position", "Recentre on your last known location", reload), rowLp());
+        c.addView(settingCard("Map position", "Follow your position again", reload), rowLp());
 
         // ---- Widgets
         c.addView(heading("Widgets"));
@@ -2409,14 +2309,6 @@ public class MainActivity extends Activity {
 
         // ---- Navigation
         c.addView(heading("Navigation"));
-        c.addView(settingCard("Map source",
-                "Google Maps shows the website. OpenStreetMap is the map used by the built-in live navigation.",
-                segmented(new String[]{"Google Maps", "OpenStreetMap"}, mapSource, v -> {
-                    putInt("mapSource", v);
-                    loadCfg();
-                    loadMap(true);
-                    rebuildKeepSettings();
-                })), rowLp());
         c.addView(settingCard("Voice guidance", "Speaks the turns (needs a text-to-speech engine on the head unit)",
                 toggle(voiceOn, v -> {
                     putBool("voice", v);
@@ -2927,6 +2819,20 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------- directions
 
     private void refreshNav() {
+        boolean gm = NavState.active && !NavState.internalActive;
+        if (gm) {
+            gmWasActive = true;
+        } else if (gmWasActive && !NavState.active) {
+            gmWasActive = false;
+            if (previewRoute != null) {
+                previewRoute = null;
+                pushRoute();
+            }
+        }
+        if (gmChip != null) {
+            gmChip.setVisibility(gm ? View.VISIBLE : View.GONE);
+            gmChip.setText(previewRoute != null ? "Google Maps is navigating - route preview" : "Google Maps is navigating");
+        }
         if (navBanner == null) {
             return;
         }

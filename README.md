@@ -29,6 +29,7 @@ Swipe from right to left to move through the pages:
 4. **Apps:** 8 big icons per page (2 rows of 4, centred); the rest follow on the next pages.
 
 <p align="center"><img src="docs/assets/navigation.png" alt="Live navigation on the dashboard" width="100%"></p>
+<p align="center"><img src="docs/assets/gmaps-nav.png" alt="Google Maps app navigating, route preview and turns on the dashboard" width="100%"></p>
 <p align="center"><img src="docs/assets/map-panel.png" alt="Map panel" width="100%"></p>
 <p align="center">
   <img src="docs/assets/clock.png" alt="Clock and calendar" width="49%">
@@ -44,11 +45,11 @@ Swipe from right to left to move through the pages:
 ## Features
 
 - **Left rail** (or right, top, bottom) with clock, pinned apps, an apps button and settings. Long-press an app to pin it; long-press a dock icon and **drag** it to reorder, or drop it on *Drop here to remove*.
-- **Live map:** the Google Maps website runs inside a box on the dashboard. Type a destination in it and watch your position.
+- **Live map:** a native map in its own box (OpenStreetMap tiles, no web page, no WebView) with your live GPS position, zoom buttons, light/dark style and your route.
 - **Live navigation on the dashboard:** type a destination in the map panel and tap **Start**. The launcher finds the place, builds the route, draws it on the map, follows your GPS and shows the next turn, distance in metres, remaining distance and ETA in the navigation box. It speaks the turns, reroutes if you leave the route, and has an **End** button. No other app needs to open.
 - **Navigation box (Google Maps app):** if you navigate with the Google Maps app instead, the next turn, distance in metres, street and ETA appear in the top-right box, next to the Assistant button.
 - **Now playing:** shows what Spotify or any other music app is playing, with previous, play/pause and next buttons.
-- **Map settings panel:** tap the layers button on the map to type a destination (**Route** shows it on the map, **Start** begins turn-by-turn in the Google Maps app), switch between Map, Satellite and Terrain, and turn Traffic on or off.
+- **Map panel:** tap the layers button on the map to type a destination. **Start** begins live turn-by-turn on the dashboard; **Maps app** hands the trip to Google Maps. You can also switch the map between dark and light.
 - **Speed bubble:** current speed in km/h from the head unit's GPS.
 - **Swipe pages:** clock and calendar, dashboard, widgets, then your apps (8 large centred icons per page).
 - **Widgets:** host any Android widget installed on the head unit on its own page.
@@ -79,7 +80,7 @@ The dock can sit anywhere. Example with the dock at the bottom:
 | Platform | Android 5.0+ (API 21+) |
 | Screen | Landscape, tuned for 1280 x 720 |
 | Language | Java, no third-party libraries |
-| Map | Google Maps website, or OpenStreetMap (Leaflet) for the built-in navigation, in a WebView (needs internet and a working WebView) |
+| Map | Native map view with OpenStreetMap tiles (internet needed for new tiles; no WebView) |
 | Music and directions | Optional *Notification access* (reads the Google Maps navigation notification and active media sessions; nothing leaves the device) |
 | Location | Used for the speed bubble and for centring the map |
 | Permissions | Internet, location, install packages, notification access (optional) |
@@ -111,8 +112,12 @@ Long-press the widget to turn the automatic check (every 6 hours) on or off.
 ## What it can and cannot do
 
 - This is a **native Android launcher** that copies the look and the page layout of a car display. It is not Apple CarPlay. Real CarPlay needs an iPhone and a CarPlay adapter.
-- **Built-in navigation uses OpenStreetMap services**, not Google: Nominatim for searching places, the public OSRM server for routes, and OpenStreetMap tiles for the map. They are free, need internet and are meant for light personal use. There is **no live traffic**, and address search and road data are usually less detailed than Google's.
-- Google does not allow its turn-by-turn navigation to be embedded in another app. The **Google Maps** map source shows the Google Maps website (satellite, traffic), without live guidance. To use Google's own guidance, tap **Maps app**; its turns then appear in the navigation box (needs notification access).
+- **The dashboard map is not Google's map and does not load a website.** It is the launcher's own map, drawn from OpenStreetMap tiles. It always shows your live GPS position. Tiles you have seen are cached, so they also show offline.
+- **Google Maps app:** Android does not let one app show another app's map, and Google does not share its route with other apps. So the Google Maps map and its route line cannot be shown on the dashboard. What the launcher can do:
+  - while the Google Maps app navigates, its **next turn, distance and ETA** appear in the navigation box (needs notification access);
+  - if you start the trip with the **Maps app** button in the map panel, the launcher also draws an **approximate route preview** to the same place on its own map (it may differ from the route Google picks);
+  - if you set directions inside the Google Maps app yourself, the map just follows your position and the navigation box shows Google's turns.
+- **Built-in navigation** (the **Start** button) uses OpenStreetMap services: Nominatim for searching places and the public OSRM server for routes. They are free, need internet and are meant for light personal use. There is **no live traffic and no satellite view**, and place search and road data are usually less detailed than Google's.
 - Guidance runs while the launcher is the active app. On some Android versions GPS updates slow down when another app is on screen.
 - Apps open full screen like any Android app. The dock is only visible on the launcher screens.
 
@@ -159,7 +164,7 @@ gradle assembleDebug
 
 **Voice guidance is silent.** The head unit needs a text-to-speech engine. Check *Launcher settings > Navigation > Voice guidance*.
 
-**The map is blank.** The map needs internet and a recent Android System WebView. Turn it off in *Launcher settings > Dashboard* to get a simple Maps shortcut card instead.
+**The map is grey.** The map downloads OpenStreetMap tiles, so it needs internet the first time you visit an area. Turn it off in *Launcher settings > Dashboard* to get a simple Maps shortcut card instead.
 
 **Why is the repository public?** The updater asks the public GitHub Releases API for new versions.
 
